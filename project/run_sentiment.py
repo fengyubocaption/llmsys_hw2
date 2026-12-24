@@ -7,7 +7,7 @@ sys.path.append('../')
 import minitorch
 
 
-# Change this to "SimpleOps" if you are running on CPU
+# 如果使用 CPU 运行，请将这里改为 "SimpleOps"。
 backend_name = "CudaKernelOps"
 
 if backend_name == "CudaKernelOps":
@@ -26,21 +26,17 @@ def RParam(*shape):
 
 def binary_cross_entropy_loss(out, y):
     """
-    BCE loss
+    二元交叉熵损失（BCE）
     
-    out: output of the neural network, already normalized as we apply sigmoid as last layer (batch_size,)
-    y: true labels [0, 1] (batch_size,)
+    out：神经网络的输出，已经过最后一层 sigmoid 归一化，形状为 (batch_size,)。
+    y：真实标签（0 或 1），形状为 (batch_size,)。
     """
 
     # BEGIN HW2_3
-    # TODO
-    # 1. Create ones tensor with same shape as y
-    # 2. Compute log softmax of out and (ones - out)
-    # 3. Calculate binary cross entropy and take mean
-    # HINT: Use minitorch.tensor_functions.ones
-    
-    raise NotImplementedError("cross_entropy_loss not implemented")
-    
+    # out 已经是正类概率，直接计算正负两类的对数概率。
+    ones = minitorch.ones(y.shape, backend=out.backend)
+    log_probs = y * out.log() + (ones - y) * (ones - out).log()
+    return -log_probs.mean()
     # END HW2_3
 
 class Linear(minitorch.Module):
@@ -48,14 +44,9 @@ class Linear(minitorch.Module):
         super().__init__()
         
         # BEGIN HW2_2
-        # TODO
-        # 1. Initialize self.weights to be a random parameter of (in_size, out_size).
-        # 2. Initialize self.bias to be a random parameter of (out_size)
-        # 3. Set self.out_size to be out_size
-        # HINT: make sure to use the RParam function
-    
-        raise NotImplementedError("Linear not implemented")
-    
+        self.weights = RParam(in_size, out_size)
+        self.bias = RParam(out_size)
+        self.out_size = out_size
         # END HW2_2
 
     def forward(self, x):
@@ -63,29 +54,24 @@ class Linear(minitorch.Module):
         batch, in_size = x.shape
         
         # BEGIN HW2_2
-        # TODO
-        # 1. Reshape the input x to be of size (batch, in_size)
-        # 2. Reshape self.weights to be of size (in_size, self.out_size)
-        # 3. Apply Matrix Multiplication on input x and self.weights, and reshape the output to be of size (batch, self.out_size)
-        # 4. Add self.bias
-        # HINT: You can use the view function of minitorch.tensor for reshape
-
-        raise NotImplementedError("Linear forward not implemented")
-    
+        # 从 Parameter 中取出权重张量，偏置沿批次维度广播。
+        weights = self.weights.value.view(in_size, self.out_size)
+        out = x.view(batch, in_size) @ weights
+        return out.view(batch, self.out_size) + self.bias.value
         # END HW2_2
         
         
 
 class Network(minitorch.Module):
     """
-    Implement a MLP for SST-2 sentence sentiment classification.
+    实现一个多层感知机（MLP），用于 SST-2 数据集上的句子情感分类。
 
-    This model should implement the following procedure:
+    模型按以下步骤处理输入：
 
-    1. Average over the sentence length.
-    2. Apply a Linear layer to hidden_dim followed by a ReLU and Dropout.
-    3. Apply a Linear to size C (number of classes).
-    4. Apply a sigmoid.
+    1. 沿句子长度维度取平均值。
+    2. 用线性层将特征映射到 hidden_dim 维，再依次应用 ReLU 和 Dropout。
+    3. 用线性层将输出映射到 C 维（C 为类别数）。
+    4. 应用 sigmoid 激活函数。
     """
 
     def __init__(
@@ -100,36 +86,29 @@ class Network(minitorch.Module):
         self.dropout_prob = dropout_prob
                 
         # BEGIN HW2_2
-        # TODO
-        # 1. Construct two linear layers: the first one is embedding_dim * hidden_dim
-        #       the second one is hidden_dim * 1
-
-        raise NotImplementedError("Network not implemented")
-        
+        self.linear1 = Linear(embedding_dim, hidden_dim)
+        self.linear2 = Linear(hidden_dim, 1)
         # END HW2_2
         
         
 
     def forward(self, embeddings):
         """
-        embeddings tensor: [batch x sentence length x embedding dim]
+        词嵌入张量的形状为 [批大小 × 句子长度 × 词嵌入维度]。
         """
     
         # BEGIN HW2_2
-        # TODO
-        # 1. Average the embeddings on the sentence length dimension to obtain a tensor of (batch, embedding_dim)
-        # 2. Apply the first linear layer
-        # 3. Apply ReLU and dropout (with dropout probability=self.dropout_prob)
-        # 4. Apply the second linear layer
-        # 5. Apply sigmoid and reshape to (batch)
-        # HINT: You can use minitorch.nn.dropout for dropout, and minitorch.tensor.relu for ReLU
-        
-        raise NotImplementedError("Network forward not implemented")
-    
+        batch = embeddings.shape[0]
+        # 沿句子长度维度取平均，每个句子得到一个词向量的均值。
+        sentences = embeddings.mean(dim=1).view(batch, self.embedding_dim)
+        hidden = self.linear1(sentences).relu()
+        hidden = minitorch.nn.dropout(hidden, self.dropout_prob, ignore=not self.training)
+        # 每个句子输出一个正类概率。
+        return self.linear2(hidden).sigmoid().view(batch)
         # END HW2_2
 
 
-# Evaluation helper methods
+# 模型评估辅助函数
 def get_predictions_array(y_true, model_output):
     predictions_array = []
     model_output = model_output.view(model_output.shape[0])
@@ -175,7 +154,7 @@ def default_log_fn(
 
 class SentenceSentimentTrain:
     '''
-        The trainer class of sentence sentiment classification
+        用于句子情感分类的训练器类。
     '''
     def __init__(self):
         self.model = Network()
@@ -210,38 +189,38 @@ class SentenceSentimentTrain:
                 out=None
                 
                 # BEGIN HW2_3
-                # TODO
-                # 1. Create x and y using minitorch.tensor function
-                # 2. Get the model output (as out)
-                # 3. Calculate the loss using binary_cross_entropy_loss function
-                # 4. Call backward function of the loss
-                # 5. Use Optimizer to take a gradient step
-                
-                raise NotImplementedError("SentenceSentimentTrain train not implemented")
+                # 切片会保留最后一个不足 batch_size 的批次。
+                end = example_num + batch_size
+                x = minitorch.tensor(X_train[example_num:end], backend=BACKEND)
+                y = minitorch.tensor(y_train[example_num:end], backend=BACKEND)
 
+                # 叶节点会累加梯度，每个批次开始前先清零。
+                optim.zero_grad()
+                out = model(x)
+                loss = binary_cross_entropy_loss(out, y)
+                loss.backward()
+                optim.step()
                 # END HW2_3
                 
                 
-                # Save training results
+                # 保存训练结果
                 train_predictions += get_predictions_array(y, out)
                 total_loss += loss[0]
                 n_batches += 1
         
-            # Evaluate on validation set at the end of the epoch
+            # 每轮训练结束后，在验证集上评估模型。
             validation_predictions = []
             if data_val is not None:
                 (X_val, y_val) = data_val
                 model.eval()
                 
                 # BEGIN HW2_3
-                # TODO
-                # 1. Create x and y using minitorch.tensor function
-                # 2. Get the output of the model
-                # 3. Obtain validation predictions using the get_predictions_array function, and add to the validation_predictions list
-                # 4. Obtain the validation accuracy using the get_accuracy function, and add to the validation_accuracy list
-                
-                raise NotImplementedError("SentenceSentimentTrain train not implemented")
-                
+                # 验证时只做前向传播，不更新模型参数。
+                x = minitorch.tensor(X_val, backend=BACKEND)
+                y = minitorch.tensor(y_val, backend=BACKEND)
+                out = model(x)
+                validation_predictions.extend(get_predictions_array(y, out))
+                validation_accuracy.append(get_accuracy(validation_predictions))
                 # END HW2_3
                 
                 model.train()
@@ -263,26 +242,26 @@ def encode_sentences(
     Xs = []
     ys = []
     for sentence in dataset["sentence"][:N]:
-        # pad with 0s to max sentence length in order to enable batching
+        # 用零将句子补齐到最大句长，便于批量处理。
         sentence_embedding = [[0] * embeddings_lookup.d_emb] * max_sentence_len
         for i, w in enumerate(sentence.split()):
             sentence_embedding[i] = [0] * embeddings_lookup.d_emb
             if w in embeddings_lookup:
                 sentence_embedding[i][:] = embeddings_lookup.emb(w)
             else:
-                # use random embedding for unks
+                # 为未知词使用随机词向量。
                 unks.add(w)
                 sentence_embedding[i][:] = unk_embedding
         Xs.append(sentence_embedding)
 
-    # load labels
+    # 加载标签
     ys = dataset["label"][:N]
     return Xs, ys
 
 
 def encode_sentiment_data(dataset, pretrained_embeddings, N_train, N_val=0):
 
-    #  Determine max sentence length for padding
+    # 确定最大句长，用于补齐句子。
     max_sentence_len = 0
     for sentence in list(dataset["train"]["sentence"]) + list(dataset["validation"]["sentence"]):
         max_sentence_len = max(max_sentence_len, len(sentence.split()))

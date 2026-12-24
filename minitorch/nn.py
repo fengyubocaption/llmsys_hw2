@@ -8,14 +8,14 @@ import numpy as np
 
 def tile(input: Tensor, kernel: Tuple[int, int]) -> Tuple[Tensor, int, int]:
     """
-    Reshape an image tensor for 2D pooling
+    调整图像张量的形状，以便执行二维池化。
 
-    Args:
-        input: batch x channel x height x width
-        kernel: height x width of pooling
+    参数：
+        input：批大小 × 通道数 × 高度 × 宽度
+        kernel：池化窗口的高度 × 宽度
 
-    Returns:
-        Tensor of size batch x channel x new_height x new_width x (kernel_height * kernel_width) as well as the new_height and new_width value.
+    返回值：
+        返回形状为批大小 × 通道数 × 新高度 × 新宽度 ×（窗口高度 × 窗口宽度）的张量，以及新高度和新宽度。
     """
 
     batch, channel, height, width = input.shape
@@ -33,14 +33,14 @@ def tile(input: Tensor, kernel: Tuple[int, int]) -> Tuple[Tensor, int, int]:
 
 def avgpool2d(input: Tensor, kernel: Tuple[int, int]) -> Tensor:
     """
-    Tiled average pooling 2D
+    对不重叠的窗口执行二维平均池化。
 
-    Args:
-        input : batch x channel x height x width
-        kernel : height x width of pooling
+    参数：
+        input：批大小 × 通道数 × 高度 × 宽度
+        kernel：池化窗口的高度 × 宽度
 
-    Returns:
-        Pooled tensor
+    返回值：
+        池化后的张量
     """
     batch, channel, height, width = input.shape
     x, new_height, new_width = tile(input, kernel)
@@ -54,15 +54,15 @@ max_reduce = SimpleOps.reduce(operators.max, -1e9)
 
 def argmax(input: Tensor, dim: int) -> Tensor:
     """
-    Compute the argmax as a 1-hot tensor.
+    用 0 和 1 组成的掩码张量标记最大值的位置。
 
-    Args:
-        input : input tensor
-        dim : dimension to apply argmax
+    参数：
+        input：输入张量
+        dim：查找最大值位置的维度
 
 
-    Returns:
-        :class:`Tensor` : tensor with 1 on highest cell in dim, 0 otherwise
+    返回值：
+        :class:`Tensor`：沿 dim 维度，最大值所在位置为 1，其余位置为 0
 
     """
     out = max_reduce(input, dim)
@@ -72,14 +72,14 @@ def argmax(input: Tensor, dim: int) -> Tensor:
 class Max(Function):
     @staticmethod
     def forward(ctx: Context, input: Tensor, dim: Tensor) -> Tensor:
-        "Forward of max should be max reduction"
+        "max 的前向传播沿指定维度取最大值"
         out = max_reduce(input, int(dim.item()))
         ctx.save_for_backward(input, out)
         return out
 
     @staticmethod
     def backward(ctx: Context, grad_output: Tensor) -> Tuple[Tensor, float]:
-        "Backward of max should be argmax (see above)"
+        "max 的反向传播使用上面的 argmax 确定梯度传递的位置"
         input, out = ctx.saved_values
         return (out == input) * grad_output, 0.0
 
@@ -90,18 +90,18 @@ def max(input: Tensor, dim: int) -> Tensor:
 
 def softmax(input: Tensor, dim: int) -> Tensor:
     r"""
-    Compute the softmax as a tensor.
+    计算输入张量的 softmax。
 
 
 
     $z_i = \frac{e^{x_i}}{\sum_i e^{x_i}}$
 
-    Args:
-        input : input tensor
-        dim : dimension to apply softmax
+    参数：
+        input：输入张量
+        dim：计算 softmax 的维度
 
-    Returns:
-        softmax tensor
+    返回值：
+        softmax 结果张量
     """
     e = input.exp()
     partition = e.sum(dim=dim)
@@ -110,18 +110,18 @@ def softmax(input: Tensor, dim: int) -> Tensor:
 
 def logsoftmax(input: Tensor, dim: int) -> Tensor:
     r"""
-    Compute the log of the softmax as a tensor.
+    计算输入张量的 softmax 的对数。
 
     $z_i = x_i - \log \sum_i e^{x_i}$
 
-    See https://en.wikipedia.org/wiki/LogSumExp#log-sum-exp_trick_for_log-domain_calculations
+    参见 https://en.wikipedia.org/wiki/LogSumExp#log-sum-exp_trick_for_log-domain_calculations
 
-    Args:
-        input : input tensor
-        dim : dimension to apply log-softmax
+    参数：
+        input：输入张量
+        dim：计算 log-softmax 的维度
 
-    Returns:
-         log of softmax tensor
+    返回值：
+         log-softmax 结果张量
     """
     e = input
     mx = Max.apply(e, tensor([dim]))
@@ -131,14 +131,14 @@ def logsoftmax(input: Tensor, dim: int) -> Tensor:
 
 def maxpool2d(input: Tensor, kernel: Tuple[int, int]) -> Tensor:
     """
-    Tiled max pooling 2D
+    对不重叠的窗口执行二维最大池化。
 
-    Args:
-        input: batch x channel x height x width
-        kernel: height x width of pooling
+    参数：
+        input：批大小 × 通道数 × 高度 × 宽度
+        kernel：池化窗口的高度 × 宽度
 
-    Returns:
-        Tensor : pooled tensor
+    返回值：
+        Tensor：池化后的张量
     """
     batch, channel, height, width = input.shape
     x, new_height, new_width = tile(input, kernel)
@@ -147,15 +147,15 @@ def maxpool2d(input: Tensor, kernel: Tuple[int, int]) -> Tensor:
 
 def dropout(input: Tensor, rate: float, ignore: bool = False) -> Tensor:
     """
-    Dropout positions based on random noise.
+    根据随机噪声将部分位置的值置零。
 
-    Args:
-        input : input tensor
-        rate : probability [0, 1) of dropping out each position
-        ignore : skip dropout, i.e. do nothing at all
+    参数：
+        input：输入张量
+        rate：每个位置被丢弃的概率，取值范围为 [0, 1)
+        ignore：为真时跳过 Dropout，直接返回输入
 
-    Returns:
-        tensor with random positions dropped out
+    返回值：
+        随机将部分位置置零后的张量
     """
     if ignore:
         return input
@@ -166,18 +166,18 @@ def dropout(input: Tensor, rate: float, ignore: bool = False) -> Tensor:
 
 def layer_norm(input: Tensor, eps: float = 1e-5) -> Tensor:
     """
-    Dropout positions based on random noise.
+    根据随机噪声将部分位置的值置零。
 
-    Args:
-        input : input tensor
-        rate : probability [0, 1) of dropping out each position
-        ignore : skip dropout, i.e. do nothing at all
+    参数：
+        input：输入张量
+        rate：每个位置被丢弃的概率，取值范围为 [0, 1)
+        ignore：为真时跳过 Dropout，直接返回输入
 
-    Returns:
-        tensor with random positions dropped out
+    返回值：
+        随机将部分位置置零后的张量
     """
     
-    # Calculate mean and variance along the last axis (features)
+    # 沿最后一个维度（特征维度）计算均值和方差
     batch, channel, height, width = input.shape
     
     mean = input.mean(dim=4).view(batch, channel, height, width)

@@ -16,7 +16,7 @@ MAX_DIMS = 32
 
 
 class IndexingError(RuntimeError):
-    "Exception raised for indexing errors."
+    "索引出错时抛出的异常。"
     pass
 
 datatype = np.float32
@@ -34,15 +34,15 @@ UserStrides: TypeAlias = Sequence[int]
 
 def index_to_position(index: Index, strides: Strides) -> int:
     """
-    Converts a multidimensional tensor `index` into a single-dimensional position in
-    storage based on strides.
+    根据各维度的步长，将张量的多维索引 `index`
+    转换为一维存储区中的位置。
 
-    Args:
-        index : index tuple of ints
-        strides : tensor strides
+    参数：
+        index：由整数组成的索引元组
+        strides：张量各维度的步长
 
-    Returns:
-        Position in storage
+    返回值：
+        在存储区中的位置
     """
 
     position = 0
@@ -53,15 +53,15 @@ def index_to_position(index: Index, strides: Strides) -> int:
 
 def to_index(ordinal: int, shape: Shape, out_index: OutIndex) -> None:
     """
-    Convert an `ordinal` to an index in the `shape`.
-    Should ensure that enumerating position 0 ... size of a
-    tensor produces every index exactly once. It
-    may not be the inverse of `index_to_position`.
+    将序号 `ordinal` 转换为形状 `shape` 下的多维索引。
+    遍历张量从 0 到元素总数减 1 的所有序号时，
+    每个多维索引应恰好出现一次。此函数
+    不一定是 `index_to_position` 的逆函数。
 
-    Args:
-        ordinal: ordinal position to convert.
-        shape : tensor shape.
-        out_index : return index corresponding to position.
+    参数：
+        ordinal：待转换的序号
+        shape：张量形状
+        out_index：用于写入该序号对应的多维索引
 
     """
     cur_ord = ordinal + 0
@@ -75,19 +75,19 @@ def broadcast_index(
     big_index: Index, big_shape: Shape, shape: Shape, out_index: OutIndex
 ) -> None:
     """
-    Convert a `big_index` into `big_shape` to a smaller `out_index`
-    into `shape` following broadcasting rules. In this case
-    it may be larger or with more dimensions than the `shape`
-    given. Additional dimensions may need to be mapped to 0 or
-    removed.
+    按照广播规则，将形状为 `big_shape` 的张量中的索引 `big_index`
+    映射到形状为 `shape` 的较小张量中的索引 `out_index`。
+    较大张量的某些维度可能更长，维度数也可能更多。
+    映射时，可能需要将某些维度的索引设为 0，
+    或去掉多余的维度。
 
-    Args:
-        big_index : multidimensional index of bigger tensor
-        big_shape : tensor shape of bigger tensor
-        shape : tensor shape of smaller tensor
-        out_index : multidimensional index of smaller tensor
+    参数：
+        big_index：较大张量的多维索引
+        big_shape：较大张量的形状
+        shape：较小张量的形状
+        out_index：较小张量的多维索引
 
-    Returns:
+    返回值：
         None
     """
     for i, s in enumerate(shape):
@@ -100,17 +100,17 @@ def broadcast_index(
 
 def shape_broadcast(shape1: UserShape, shape2: UserShape) -> UserShape:
     """
-    Broadcast two shapes to create a new union shape.
+    根据广播规则计算两个形状共同对应的输出形状。
 
-    Args:
-        shape1 : first shape
-        shape2 : second shape
+    参数：
+        shape1：第一个形状
+        shape2：第二个形状
 
-    Returns:
-        broadcasted shape
+    返回值：
+        广播后的形状
 
-    Raises:
-        IndexingError : if cannot broadcast
+    异常：
+        IndexingError：两个形状无法广播时抛出
     """
     a, b = shape1, shape2
     m = max(len(a), len(b))
@@ -180,10 +180,10 @@ class TensorData:
 
     def is_contiguous(self) -> bool:
         """
-        Check that the layout is contiguous, i.e. outer dimensions have bigger strides than inner dimensions.
+        检查存储布局是否连续，即外层维度的步长是否大于内层维度的步长。
 
-        Returns:
-            bool : True if contiguous
+        返回值：
+            bool：布局连续时返回 True
         """
         last = 1e9
         for stride in self._strides:
@@ -202,12 +202,12 @@ class TensorData:
         if isinstance(index, tuple):
             aindex = array(index)
 
-        # Pretend 0-dim shape is 1-dim shape of singleton
+        # 将零维张量视为长度为 1 的一维张量
         shape = self.shape
         if len(shape) == 0 and len(aindex) != 0:
             shape = (1,)
             
-        # Check for errors
+        # 检查索引是否合法
         if aindex.shape[0] != len(self.shape):
             raise IndexingError(f"Index {aindex} must be size of {self.shape}.")
         for i, ind in enumerate(aindex):
@@ -216,7 +216,7 @@ class TensorData:
             if ind < 0:
                 raise IndexingError(f"Negative indexing for {aindex} not supported.")
 
-        # Call fast indexing.
+        # 调用快速索引函数。
         return index_to_position(array(index), self._strides)
 
     def indices(self) -> Iterable[UserIndex]:
@@ -241,13 +241,13 @@ class TensorData:
 
     def permute(self, *order: int) -> TensorData:
         """
-        Permute the dimensions of the tensor.
+        重排张量的维度。
 
-        Args:
-            *order: a permutation of the dimensions
+        参数：
+            *order：各维度的新排列顺序
 
-        Returns:
-            New `TensorData` with the same storage and a new dimension order.
+        返回值：
+            新的 `TensorData` 对象，沿用原存储区并采用新的维度顺序。
         """
         assert list(sorted(order)) == list(
             range(len(self.shape))

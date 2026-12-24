@@ -1,5 +1,5 @@
 """
-Implementation of the core Tensor object for autodifferentiation.
+实现支持自动微分的核心 Tensor 对象。
 """
 
 from __future__ import annotations
@@ -54,8 +54,8 @@ datatype = np.float32
 @dataclass
 class History:
     """
-    `History` stores the history of `Function` operations that was
-    used to construct the current Variable.
+    `History` 记录生成当前变量时
+    所用的 `Function` 运算历史。
     """
 
     last_fn: Optional[Type[Function]] = None
@@ -68,8 +68,8 @@ _tensor_count = 0
 
 class Tensor:
     """
-    Tensor is a generalization of Scalar in that it is a Variable that
-    handles multidimensional arrays.
+    Tensor 将标量变量 Scalar 的概念推广到多维数组，
+    是一种支持多维数据的 Variable。
     """
 
     backend: TensorBackend
@@ -113,38 +113,38 @@ class Tensor:
 
     def to_numpy(self) -> npt.NDArray[datatype]:
         """
-        Returns:
-             Converted to numpy array
+        返回值：
+             转换为 NumPy 数组
         """
         return self.contiguous()._tensor._storage.reshape(self.shape)
 
-    # Properties
+    # 属性
     @property
     def shape(self) -> UserShape:
         """
-        Returns:
-             shape of the tensor
+        返回值：
+             张量的形状
         """
         return self._tensor.shape
 
     @property
     def size(self) -> int:
         """
-        Returns:
-             int : size of the tensor
+        返回值：
+             int：张量的元素总数
         """
         return self._tensor.size
 
     @property
     def dims(self) -> int:
         """
-        Returns:
-             int : dimensionality of the tensor
+        返回值：
+             int：张量的维度数
         """
         return self._tensor.dims
 
     def _ensure_tensor(self, b: TensorLike) -> Tensor:
-        "Turns a python number into a tensor with the same backend."
+        "将 Python 数值转换为使用相同计算后端的张量。"
         if isinstance(b, (int, float)):
             c = Tensor.make([b], (1,), backend=self.backend)
         else:
@@ -152,7 +152,7 @@ class Tensor:
             c = b
         return c
 
-    # Functions
+    # 运算方法
     def __add__(self, b: TensorLike) -> Tensor:
         return Add.apply(self, self._ensure_tensor(b))
 
@@ -169,7 +169,7 @@ class Tensor:
         return Mul.apply(self._ensure_tensor(b), Inv.apply(self))
 
     def __matmul__(self, b: Tensor) -> Tensor:
-        "Not used until Module 3"
+        "从第 3 模块开始使用"
         return MatMul.apply(self, b)
 
     def __lt__(self, b: TensorLike) -> Tensor:
@@ -228,26 +228,26 @@ class Tensor:
         return x
 
     def sum(self, dim: Optional[int] = None) -> Tensor:
-        "Compute the sum over dimension `dim`"
+        "沿维度 `dim` 求和"
         if dim is None:
             return Sum.apply(self.contiguous().view(self.size), self._ensure_tensor(0))
         else:
             return Sum.apply(self, self._ensure_tensor(dim))
 
     def mean(self, dim: Optional[int] = None) -> Tensor:
-        "Compute the mean over dimension `dim`"
+        "沿维度 `dim` 求均值"
         if dim is not None:
             return self.sum(dim) / self.shape[dim]
         else:
             return self.sum() / self.size
     
     def var(self, dim: Optional[int] = None) -> Tensor:
-        "Compute the variance over dimension `dim`"
+        "沿维度 `dim` 求方差"
         if dim is not None:
             shape = self.shape
             
             mean = self.sum(dim) / self.shape[dim]
-            # You don't need to view again because it'll be the correct shape for broadcasting
+            # 当前形状已满足广播要求，无需再次调用 view
             mean = mean.contiguous()
             
             diff = self.__sub__(mean) ** 2
@@ -265,15 +265,15 @@ class Tensor:
             return diff
 
     def permute(self, *order: int) -> Tensor:
-        "Permute tensor dimensions to *order"
+        "按照 *order 指定的顺序重排张量维度"
         return Permute.apply(self, tensor(list(order)))
 
     def view(self, *shape: int) -> Tensor:
-        "Change the shape of the tensor to a new shape with the same size"
+        "在保持元素总数不变的情况下调整张量形状"
         return View.apply(self, tensor(list(shape)))
 
     def contiguous(self) -> Tensor:
-        "Return a contiguous tensor with the same data"
+        "返回数据相同、存储连续的张量"
         return Copy.apply(self)
 
     def __repr__(self) -> str:
@@ -287,7 +287,7 @@ class Tensor:
         key2 = (key,) if isinstance(key, int) else key
         self._tensor.set(key2, val)
 
-    # Internal methods used for autodiff.
+    # 自动微分使用的内部方法。
     def _type_(self, backend: TensorBackend) -> None:
         self.backend = backend
         if backend.cuda:  # pragma: no cover
@@ -303,43 +303,43 @@ class Tensor:
         strides: Optional[UserStrides] = None,
         backend: Optional[TensorBackend] = None,
     ) -> Tensor:
-        "Create a new tensor from data"
+        "根据数据创建新张量"
         return Tensor(TensorData(storage, shape, strides), backend=backend)
 
     def expand(self, other: Tensor) -> Tensor:
         """
-        Method used to allow for backprop over broadcasting.
-        This method is called when the output of `backward`
-        is a different size than the input of `forward`.
+        处理涉及广播运算的反向传播。
+        当 `backward` 输出的梯度与 `forward` 的输入
+        形状不同时，调用此方法。
 
 
-        Parameters:
-            other : backward tensor (must broadcast with self)
+        参数：
+            other：反向传播得到的梯度张量，必须能与 self 广播
 
-        Returns:
-            Expanded version of `other` with the right derivatives
+        返回值：
+            将 `other` 的梯度调整到与原输入匹配的形状后得到的张量
 
         """
 
-        # Case 1: Both the same shape.
+        # 情况 1：两者形状相同。
         if self.shape == other.shape:
             return other
 
-        # Case 2: Backward is a smaller than self. Broadcast up.
+        # 情况 2：梯度张量比 self 小，通过广播扩展。
         true_shape = TensorData.shape_broadcast(self.shape, other.shape)
         buf = self.zeros(true_shape)
         self.backend.id_map(other, buf)
         if self.shape == true_shape:
             return buf
 
-        # Case 3: Still different, reduce extra dims.
+        # 情况 3：形状仍不一致，对多余的维度进行归约。
         out = buf
         orig_shape = [1] * (len(out.shape) - len(self.shape)) + list(self.shape)
         for dim, shape in enumerate(out.shape):
             if orig_shape[dim] == 1 and shape != 1:
                 out = self.backend.add_reduce(out, dim)
         assert out.size == self.size, f"{out.shape} {self.shape}"
-        # START CODE CHANGE (2021)
+        # 以下为 2021 年修改的代码
         return Tensor.make(out._tensor._storage, self.shape, backend=self.backend)
         # END CODE CHANGE (2021)
 
@@ -363,15 +363,15 @@ class Tensor:
     def detach(self) -> Tensor:
         return Tensor(self._tensor, backend=self.backend)
 
-    # Variable elements for backprop
+    # 反向传播所需的 Variable 接口
 
     def accumulate_derivative(self, x: Any) -> None:
         """
-        Add `val` to the the derivative accumulated on this variable.
-        Should only be called during autodifferentiation on leaf variables.
+        将 `x` 累加到当前变量的梯度中。
+        仅在自动微分过程中对叶节点调用此方法。
 
-        Args:
-            x : value to be accumulated
+        参数：
+            x：要累加的梯度值
         """
         assert self.is_leaf(), "Only leaf variables can have derivatives."
         if self.grad is None:
@@ -381,7 +381,7 @@ class Tensor:
         self.grad += x
 
     def is_leaf(self) -> bool:
-        "True if this variable created by the user (no `last_fn`)"
+        "如果变量由用户创建（没有 `last_fn`），则返回 True"
         return self.history is not None and self.history.last_fn is None
 
     def is_constant(self) -> bool:
@@ -413,6 +413,6 @@ class Tensor:
 
     def zero_grad_(self) -> None:  # pragma: no cover
         """
-        Reset the derivative on this variable.
+        重置当前变量的梯度。
         """
         self.grad = None

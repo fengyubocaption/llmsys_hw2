@@ -22,7 +22,7 @@ import os
 import pycuda.autoinit
 import pycuda.driver as cuda
 
-# Load the shared library
+# 加载共享库
 lib = None
 try:
     current_dir = os.path.dirname(os.path.abspath(__file__))
@@ -33,7 +33,7 @@ except Exception as e:
 
 datatype = np.float32
 
-# function map
+# 函数映射表
 fn_map = {
   operators.add: 1,
   operators.mul: 2,
@@ -60,7 +60,7 @@ THREADS_PER_BLOCK = 32
 class CudaKernelOps(TensorOps):
     @staticmethod
     def map(fn: Callable[[float], float]) -> MapProto:
-        "See `tensor_ops.py`"
+        "参见 `tensor_ops.py`"
         fn_id = fn_map[fn]
 
         def ret(a: Tensor, out: Optional[Tensor] = None) -> Tensor:
@@ -68,16 +68,16 @@ class CudaKernelOps(TensorOps):
                 out = a.zeros(a.shape)
 
             lib.tensorMap.argtypes = [
-                np.ctypeslib.ndpointer(dtype=datatype, ndim=1, flags='C_CONTIGUOUS'),    # out_storage
-                np.ctypeslib.ndpointer(dtype=np.int32, ndim=1, flags='C_CONTIGUOUS'),    # out_shape
-                np.ctypeslib.ndpointer(dtype=np.int32, ndim=1, flags='C_CONTIGUOUS'),    # out_strides
-                ctypes.c_int,                                                            # out_size
-                np.ctypeslib.ndpointer(dtype=datatype, ndim=1, flags='C_CONTIGUOUS'),    # in_storage
-                np.ctypeslib.ndpointer(dtype=np.int32, ndim=1, flags='C_CONTIGUOUS'),    # in_shape
-                np.ctypeslib.ndpointer(dtype=np.int32, ndim=1, flags='C_CONTIGUOUS'),    # in_strides
-                ctypes.c_int,                                                            # in_size
-                ctypes.c_int,                                                            # shape_len
-                ctypes.c_int,                                                            # fn_id
+                np.ctypeslib.ndpointer(dtype=datatype, ndim=1, flags='C_CONTIGUOUS'),    # 输出存储区
+                np.ctypeslib.ndpointer(dtype=np.int32, ndim=1, flags='C_CONTIGUOUS'),    # 输出形状
+                np.ctypeslib.ndpointer(dtype=np.int32, ndim=1, flags='C_CONTIGUOUS'),    # 输出步长
+                ctypes.c_int,                                                            # 输出元素数
+                np.ctypeslib.ndpointer(dtype=datatype, ndim=1, flags='C_CONTIGUOUS'),    # 输入存储区
+                np.ctypeslib.ndpointer(dtype=np.int32, ndim=1, flags='C_CONTIGUOUS'),    # 输入形状
+                np.ctypeslib.ndpointer(dtype=np.int32, ndim=1, flags='C_CONTIGUOUS'),    # 输入步长
+                ctypes.c_int,                                                            # 输入元素数
+                ctypes.c_int,                                                            # 维度数
+                ctypes.c_int,                                                            # 函数编号
             ]
 
             lib.tensorMap.restype = None
@@ -109,22 +109,22 @@ class CudaKernelOps(TensorOps):
             out = a.zeros(c_shape)
 
             lib.tensorZip.argtypes = [
-                np.ctypeslib.ndpointer(dtype=datatype, ndim=1, flags='C_CONTIGUOUS'),   # out_storage
-                np.ctypeslib.ndpointer(dtype=np.int32, ndim=1, flags='C_CONTIGUOUS'),    # out_shape
-                np.ctypeslib.ndpointer(dtype=np.int32, ndim=1, flags='C_CONTIGUOUS'),    # out_strides
-                ctypes.c_int,                                                            # out_size
-                ctypes.c_int,                                                            # out_shape_size
-                np.ctypeslib.ndpointer(dtype=datatype, ndim=1, flags='C_CONTIGUOUS'),   # a_storage
-                np.ctypeslib.ndpointer(dtype=np.int32, ndim=1, flags='C_CONTIGUOUS'),    # a_shape
-                np.ctypeslib.ndpointer(dtype=np.int32, ndim=1, flags='C_CONTIGUOUS'),    # a_strides
-                ctypes.c_int,                                                            # a_size
-                ctypes.c_int,                                                            # a_shape_size
-                np.ctypeslib.ndpointer(dtype=datatype, ndim=1, flags='C_CONTIGUOUS'),    # b_storage
-                np.ctypeslib.ndpointer(dtype=np.int32, ndim=1, flags='C_CONTIGUOUS'),    # b_shape
-                np.ctypeslib.ndpointer(dtype=np.int32, ndim=1, flags='C_CONTIGUOUS'),    # b_strides
-                ctypes.c_int,                                                            # b_size
-                ctypes.c_int,                                                            # b_shape_size
-                ctypes.c_int,                                                            # fn_id
+                np.ctypeslib.ndpointer(dtype=datatype, ndim=1, flags='C_CONTIGUOUS'),   # 输出存储区
+                np.ctypeslib.ndpointer(dtype=np.int32, ndim=1, flags='C_CONTIGUOUS'),    # 输出形状
+                np.ctypeslib.ndpointer(dtype=np.int32, ndim=1, flags='C_CONTIGUOUS'),    # 输出步长
+                ctypes.c_int,                                                            # 输出元素数
+                ctypes.c_int,                                                            # 输出维度数
+                np.ctypeslib.ndpointer(dtype=datatype, ndim=1, flags='C_CONTIGUOUS'),   # a 的存储区
+                np.ctypeslib.ndpointer(dtype=np.int32, ndim=1, flags='C_CONTIGUOUS'),    # a 的形状
+                np.ctypeslib.ndpointer(dtype=np.int32, ndim=1, flags='C_CONTIGUOUS'),    # a 的步长
+                ctypes.c_int,                                                            # a 的元素数
+                ctypes.c_int,                                                            # a 的维度数
+                np.ctypeslib.ndpointer(dtype=datatype, ndim=1, flags='C_CONTIGUOUS'),    # b 的存储区
+                np.ctypeslib.ndpointer(dtype=np.int32, ndim=1, flags='C_CONTIGUOUS'),    # b 的形状
+                np.ctypeslib.ndpointer(dtype=np.int32, ndim=1, flags='C_CONTIGUOUS'),    # b 的步长
+                ctypes.c_int,                                                            # b 的元素数
+                ctypes.c_int,                                                            # b 的维度数
+                ctypes.c_int,                                                            # 函数编号
             ]
 
             lib.tensorZip.restype = None
@@ -165,17 +165,17 @@ class CudaKernelOps(TensorOps):
             out = a.zeros(tuple(out_shape))
 
             lib.tensorReduce.argtypes = [
-                np.ctypeslib.ndpointer(dtype=datatype, ndim=1, flags='C_CONTIGUOUS'),  # out_storage
-                np.ctypeslib.ndpointer(dtype=np.int32, ndim=1, flags='C_CONTIGUOUS'),    # out_shape
-                np.ctypeslib.ndpointer(dtype=np.int32, ndim=1, flags='C_CONTIGUOUS'),    # out_strides
-                ctypes.c_int,                                                            # out_size
-                np.ctypeslib.ndpointer(dtype=datatype, ndim=1, flags='C_CONTIGUOUS'),  # in_storage
-                np.ctypeslib.ndpointer(dtype=np.int32, ndim=1, flags='C_CONTIGUOUS'),    # in_shape
-                np.ctypeslib.ndpointer(dtype=np.int32, ndim=1, flags='C_CONTIGUOUS'),    # in_strides
-                ctypes.c_int,                                                            # reduce_dim
-                ctypes.c_float,                                                         # reduce_value
-                ctypes.c_int,                                                            # shape_len
-                ctypes.c_int,                                                            # fn_id
+                np.ctypeslib.ndpointer(dtype=datatype, ndim=1, flags='C_CONTIGUOUS'),  # 输出存储区
+                np.ctypeslib.ndpointer(dtype=np.int32, ndim=1, flags='C_CONTIGUOUS'),    # 输出形状
+                np.ctypeslib.ndpointer(dtype=np.int32, ndim=1, flags='C_CONTIGUOUS'),    # 输出步长
+                ctypes.c_int,                                                            # 输出元素数
+                np.ctypeslib.ndpointer(dtype=datatype, ndim=1, flags='C_CONTIGUOUS'),  # 输入存储区
+                np.ctypeslib.ndpointer(dtype=np.int32, ndim=1, flags='C_CONTIGUOUS'),    # 输入形状
+                np.ctypeslib.ndpointer(dtype=np.int32, ndim=1, flags='C_CONTIGUOUS'),    # 输入步长
+                ctypes.c_int,                                                            # 归约维度
+                ctypes.c_float,                                                         # 归约初始值
+                ctypes.c_int,                                                            # 维度数
+                ctypes.c_int,                                                            # 函数编号
             ]
 
             lib.tensorReduce.restype = None
@@ -225,24 +225,24 @@ class CudaKernelOps(TensorOps):
         bs, m, n, k = a.shape[0], a.shape[1], b.shape[2], a.shape[2]
         A, B = a.to_numpy(), b.to_numpy()
 
-        # Convert A and B to column-major order
+        # 将 A 和 B 转为列主序
         A_fortran = np.transpose(A, (0, 2, 1))
         B_fortran = np.transpose(B, (0, 2, 1))
 
-        # Flatten A and B for sending to GPU
+        # 将 A 和 B 展平，以便传给 GPU
         A_flat = A_fortran.reshape(bs, -1)
         B_flat = B_fortran.reshape(bs, -1)
 
-        # Allocate memory on GPU
+        # 在 GPU 上分配显存
         A_gpu = cuda.mem_alloc(A_flat.nbytes)
         B_gpu = cuda.mem_alloc(B_flat.nbytes)
         C_gpu = cuda.mem_alloc(bs * m * n * A.itemsize)
 
-        # Copy data to GPU
+        # 将数据复制到 GPU
         cuda.memcpy_htod(A_gpu, A_flat)
         cuda.memcpy_htod(B_gpu, B_flat)
 
-        # Prepare arrays of pointers
+        # 准备指针数组
         A_gpu_ptrs = np.array(
             [int(A_gpu) + i * m * k * A.itemsize for i in range(bs)],
             dtype=np.uint64)
@@ -253,17 +253,17 @@ class CudaKernelOps(TensorOps):
             [int(C_gpu) + i * m * n * A.itemsize for i in range(bs)],
             dtype=np.uint64)
 
-        # Allocate device memory for arrays of pointers
+        # 在设备端为指针数组分配显存
         A_array_gpu = cuda.mem_alloc(A_gpu_ptrs.nbytes)
         B_array_gpu = cuda.mem_alloc(B_gpu_ptrs.nbytes)
         C_array_gpu = cuda.mem_alloc(C_gpu_ptrs.nbytes)
 
-        # Copy arrays of pointers to device memory
+        # 将指针数组复制到设备端
         cuda.memcpy_htod(A_array_gpu, A_gpu_ptrs)
         cuda.memcpy_htod(B_array_gpu, B_gpu_ptrs)
         cuda.memcpy_htod(C_array_gpu, C_gpu_ptrs)
 
-        # Set argument types for the kernel function
+        # 设置核函数的参数类型
         lib_mm.batchedMatMulKernel.argtypes = [
             ctypes.c_void_p,
             ctypes.c_void_p,
@@ -273,14 +273,14 @@ class CudaKernelOps(TensorOps):
             ctypes.c_int,
             ctypes.c_int]
 
-        # Launch kernel
+        # 启动核函数
         lib_mm.batchedMatMulKernel(
             int(A_array_gpu), int(B_array_gpu), int(C_array_gpu), m, k, n, bs)
 
-        # Synchronize device to ensure computation is complete
+        # 同步设备，确保计算完成
         cuda.Context.synchronize()
 
-        # Copy back the result
+        # 将结果复制回主机
         C = np.empty((bs, n, m), dtype=A.dtype)
         cuda.memcpy_dtoh(C, C_gpu)
         C = np.transpose(C, (0, 2, 1))
@@ -289,7 +289,7 @@ class CudaKernelOps(TensorOps):
             np.ascontiguousarray(C),
             backend=a.backend, requires_grad=a.requires_grad()).contiguous()
 
-        # Undo 3d if we added it.
+        # 如果之前补了一个维度使张量变为三维，则移除该维度。
         if both_2d:
             c = c.view(c.shape[1], c.shape[2])
         if len(ls) > 3:
@@ -313,7 +313,7 @@ class CudaKernelOps(TensorOps):
         assert a.shape[-1] == b.shape[-2]
         out = a.zeros(tuple(ls))
 
-        # handle cases with more dimensions [64, 4, 32, 128] x [64, 4, 128, 32]
+        # 处理更高维的输入，例如 [64, 4, 32, 128] × [64, 4, 128, 32]
         more_3d = False
         if len(out.shape) > 3:
             # print(f"Debug in matmul: output shape {ls}")
@@ -331,18 +331,18 @@ class CudaKernelOps(TensorOps):
         assert a.shape[0] == out.shape[0]
 
         lib.MatrixMultiply.argtypes = [
-            np.ctypeslib.ndpointer(dtype=datatype, ndim=1, flags='C_CONTIGUOUS'),   # out_storage
-            np.ctypeslib.ndpointer(dtype=np.int32, ndim=1, flags='C_CONTIGUOUS'),     # out_shape
-            np.ctypeslib.ndpointer(dtype=np.int32, ndim=1, flags='C_CONTIGUOUS'),     # out_strides
-            np.ctypeslib.ndpointer(dtype=datatype, ndim=1, flags='C_CONTIGUOUS'),   # a_storage
-            np.ctypeslib.ndpointer(dtype=np.int32, ndim=1, flags='C_CONTIGUOUS'),     # a_shape
-            np.ctypeslib.ndpointer(dtype=np.int32, ndim=1, flags='C_CONTIGUOUS'),     # a_strides
-            np.ctypeslib.ndpointer(dtype=datatype, ndim=1, flags='C_CONTIGUOUS'),   # b_storage
-            np.ctypeslib.ndpointer(dtype=np.int32, ndim=1, flags='C_CONTIGUOUS'),     # b_shape
-            np.ctypeslib.ndpointer(dtype=np.int32, ndim=1, flags='C_CONTIGUOUS'),     # b_strides
-            ctypes.c_int,                                                             # batch_size
-            ctypes.c_int,                                                             # out_shape[1], m
-            ctypes.c_int                                                              # out_shape[2], p
+            np.ctypeslib.ndpointer(dtype=datatype, ndim=1, flags='C_CONTIGUOUS'),   # 输出存储区
+            np.ctypeslib.ndpointer(dtype=np.int32, ndim=1, flags='C_CONTIGUOUS'),     # 输出形状
+            np.ctypeslib.ndpointer(dtype=np.int32, ndim=1, flags='C_CONTIGUOUS'),     # 输出步长
+            np.ctypeslib.ndpointer(dtype=datatype, ndim=1, flags='C_CONTIGUOUS'),   # a 的存储区
+            np.ctypeslib.ndpointer(dtype=np.int32, ndim=1, flags='C_CONTIGUOUS'),     # a 的形状
+            np.ctypeslib.ndpointer(dtype=np.int32, ndim=1, flags='C_CONTIGUOUS'),     # a 的步长
+            np.ctypeslib.ndpointer(dtype=datatype, ndim=1, flags='C_CONTIGUOUS'),   # b 的存储区
+            np.ctypeslib.ndpointer(dtype=np.int32, ndim=1, flags='C_CONTIGUOUS'),     # b 的形状
+            np.ctypeslib.ndpointer(dtype=np.int32, ndim=1, flags='C_CONTIGUOUS'),     # b 的步长
+            ctypes.c_int,                                                             # 批大小
+            ctypes.c_int,                                                             # 输出行数 m（out_shape[1]）
+            ctypes.c_int                                                              # 输出列数 p（out_shape[2]）
         ]
 
         lib.MatrixMultiply.restype = None
@@ -369,7 +369,7 @@ class CudaKernelOps(TensorOps):
             b.shape[2]
         )
 
-        # Undo 3d if we added it.
+        # 如果之前补了一个维度使张量变为三维，则移除该维度。
         if both_2d:
             out = out.view(out.shape[1], out.shape[2])
         if more_3d:

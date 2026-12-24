@@ -1,5 +1,5 @@
 """
-Implementation of the autodifferentiation Functions for Tensor.
+实现支持 Tensor 自动微分的运算类。
 """
 
 from __future__ import annotations
@@ -26,13 +26,13 @@ datatype = np.float32
 datasize = 4
 
 def wrap_tuple(x):  # type: ignore
-    "Turn a possible value into a tuple"
+    "将返回值统一转换为元组"
     if isinstance(x, tuple):
         return x
     return (x,)
 
 
-# Constructors
+# 构造方法
 class Function:
     @classmethod
     def _backward(cls, ctx: Context, grad_out: Tensor) -> Tuple[Tensor, ...]:
@@ -51,16 +51,16 @@ class Function:
                 need_grad = True
             raw_vals.append(v.detach())
 
-        # Create the context.
+        # 创建上下文。
         ctx = Context(not need_grad)
 
-        # Call forward with the variables.
+        # 将输入变量传给前向传播函数。
         c = cls._forward(ctx, *raw_vals)
         # assert isinstance(c, Tensor), "Expected return type Tensor got %s" % (
         #     type(c)
         # )
 
-        # Create a new variable from the result with a new history.
+        # 根据运算结果创建新变量，并记录新的计算历史。
         back = None
         if need_grad:
             back = minitorch.History(cls, ctx, vals)
@@ -116,22 +116,22 @@ class Mul(Function):
 class PowerScalar(Function):
     @staticmethod
     def forward(ctx: Context, a: Tensor, scalar: Tensor) -> Tensor:
-        """Calculates the element-wise power of a to a single scalar.
-        Equivalent to a ** scalar in numpy if a is a n-dimensional array and scalar is a scalar.
+        """将张量 a 的每个元素分别提升到指定的标量次幂。
+        对于 n 维数组 a 和标量 scalar，该运算等价于 NumPy 中的 a ** scalar。
 
-        Parameters
+        参数
         ----------
             ctx : Context
-                A context object you can temporarily store values to.
+                用于临时保存数据的上下文对象。
             a : Tensor
-                The tensor to raise to the power of.
+                要进行幂运算的输入张量。
             scalar : Tensor
-                The exponent of shape (1,).
+                形状为 (1,) 的指数张量。
         
-        Returns
+        返回值
         -------
             output : Tensor
-                Tensor containing the result of raising every element of a to scalar.
+                由 a 的每个元素的 scalar 次幂组成的张量。
         """
         ### BEGIN YOUR SOLUTION
         out = a.f.pow_scalar_zip(a, scalar)
@@ -141,22 +141,22 @@ class PowerScalar(Function):
 
     @staticmethod
     def backward(ctx: Context, grad_output: Tensor) -> Tuple[Tensor, float]:
-        """Calculates the gradient of the input a with respect to grad_output.
-        NOTE: miniTorch requires that we two gradients: one for the input tensor and scalar.
-        Technically, we should only return one gradient for the tensor since there is no gradient for a constant.
+        """根据上游梯度 grad_output 计算输入 a 的梯度。
+        注意：MiniTorch 要求分别为输入张量和标量指数返回一个梯度。
+        由于指数是常量，实际只需要计算输入张量的梯度。
         
-        Parameters
+        参数
         ----------
             ctx : Context
-                The same context used in forward.
+                前向传播时使用的同一个上下文对象。
             grad_output : Tensor
-                The gradient in the backward pass with respect to the output of forward. (Same shape as forward's output.)
+                反向传播时传入的上游梯度，形状与前向传播的输出相同。
         
-        Returns
+        返回值
         -------
             gradients : Tuple[Tensor, float]
-                Tuple containing (gradient_for_a, 0.0)
-                gradient_for_a must be the correct gradient, but just return 0.0 for the gradient of scalar.
+                包含 (gradient_for_a, 0.0) 的元组。
+                gradient_for_a 必须是 a 的正确梯度，标量指数的梯度直接返回 0.0。
         """
         a, scalar = ctx.saved_values
         grad_a    = None
@@ -351,17 +351,17 @@ class MatMul(Function):
         )
 
 
-# Helpers for Constructing tensors
+# 创建张量的辅助函数
 def zeros(shape: UserShape, backend: TensorBackend = SimpleBackend) -> Tensor:
     """
-    Produce a zero tensor of size `shape`.
+    创建形状为 `shape` 的全零张量。
 
-    Args:
-        shape : shape of tensor
-        backend : tensor backend
+    参数：
+        shape：张量形状
+        backend：张量的计算后端
 
-    Returns:
-        new tensor
+    返回值：
+        新建的张量
     """
     return minitorch.Tensor.make(
         [0] * int(operators.prod(shape)), shape, backend=backend
@@ -370,14 +370,14 @@ def zeros(shape: UserShape, backend: TensorBackend = SimpleBackend) -> Tensor:
 
 def ones(shape: UserShape, backend: TensorBackend = SimpleBackend) -> Tensor:
     """
-    Produce a ones tensor of size `shape`.
+    创建形状为 `shape` 的全 1 张量。
 
-    Args:
-        shape : shape of tensor
-        backend : tensor backend
+    参数：
+        shape：张量形状
+        backend：张量的计算后端
 
-    Returns:
-        new tensor
+    返回值：
+        新建的张量
     """
     return minitorch.Tensor.make(
         [1] * int(operators.prod(shape)), shape, backend=backend
@@ -390,15 +390,15 @@ def rand(
     requires_grad: bool = False,
 ) -> Tensor:
     """
-    Produce a random tensor of size `shape`.
+    创建形状为 `shape` 的随机张量。
 
-    Args:
-        shape : shape of tensor
-        backend : tensor backend
-        requires_grad : turn on autodifferentiation
+    参数：
+        shape：张量形状
+        backend：张量的计算后端
+        requires_grad：是否启用自动微分
 
-    Returns:
-        :class:`Tensor` : new tensor
+    返回值：
+        :class:`Tensor`：新建的张量
     """
     vals = [random.random() for _ in range(int(operators.prod(shape)))]
     tensor = minitorch.Tensor.make(vals, shape, backend=backend)
@@ -413,16 +413,16 @@ def _tensor(
     requires_grad: bool = False,
 ) -> Tensor:
     """
-    Produce a tensor with data ls and shape `shape`.
+    使用数据 ls 创建形状为 `shape` 的张量。
 
-    Args:
-        ls: data for tensor
-        shape: shape of tensor
-        backend: tensor backend
-        requires_grad: turn on autodifferentiation
+    参数：
+        ls：用于创建张量的数据
+        shape：张量形状
+        backend：张量的计算后端
+        requires_grad：是否启用自动微分
 
-    Returns:
-        new tensor
+    返回值：
+        新建的张量
     """
     tensor = minitorch.Tensor.make(ls, shape, backend=backend)
     tensor.requires_grad_(requires_grad)
@@ -433,15 +433,15 @@ def tensor(
     ls: Any, backend: TensorBackend = SimpleBackend, requires_grad: bool = False
 ) -> Tensor:
     """
-    Produce a tensor with data and shape from ls
+    根据 ls 中的数据及其形状创建张量
 
-    Args:
-        ls: data for tensor
-        backend : tensor backend
-        requires_grad : turn on autodifferentiation
+    参数：
+        ls：用于创建张量的数据
+        backend：张量的计算后端
+        requires_grad：是否启用自动微分
 
-    Returns:
-        :class:`Tensor` : new tensor
+    返回值：
+        :class:`Tensor`：新建的张量
     """
 
     def shape(ls: Any) -> List[int]:
@@ -452,7 +452,7 @@ def tensor(
 
     def flatten(ls: Any) -> List[float]:
         if isinstance(ls, list) and len(ls) > 0 and (not isinstance(ls[0], list)):
-            # Already flat
+            # 数据已经展平
             return ls
         elif isinstance(ls, (list, tuple)):
             return [y for x in ls for y in flatten(x)]
@@ -467,8 +467,8 @@ def tensor(
 def tensor_from_numpy(
     ls: Storage, backend: TensorBackend = SimpleBackend, requires_grad: bool = False
 ) -> Tensor:
-    """NOTE: This should ONLY be used to initialize a tensor. 
-    Any other usage could result in undefined behavior.
+    """注意：此方法仅用于初始化张量。
+    用于其他用途可能导致未定义行为。
     """
 
     if ls.dtype != datatype:
@@ -478,7 +478,7 @@ def tensor_from_numpy(
 
     res =  minitorch.Tensor(
         v = minitorch.TensorData(
-            ls.flatten(), # Will create a COPY of the numpy array
+            ls.flatten(), # 会复制 NumPy 数组中的数据
             ls.shape, 
             tuple(i // datasize for i in ls.strides)
         ),
@@ -491,15 +491,15 @@ def tensor_from_numpy(
 
 
 def zeros_tensor_from_numpy(shape, backend: TensorBackend = SimpleBackend):
-    """NOTE: This should ONLY be used to initialize a tensor. 
-    Any other usage could result in undefined behavior.
+    """注意：此方法仅用于初始化张量。
+    用于其他用途可能导致未定义行为。
     """
     # return zeros(shape, backend)
 
     zs = np.zeros(shape).astype(datatype)
     return minitorch.Tensor(
         v = minitorch.TensorData(
-            zs.flatten(), # Will create a COPY of the numpy array
+            zs.flatten(), # 会复制 NumPy 数组中的数据
             shape, 
             tuple(i // datasize for i in zs.strides)
         ),
@@ -508,13 +508,13 @@ def zeros_tensor_from_numpy(shape, backend: TensorBackend = SimpleBackend):
 
 
 def ones_tensor_from_numpy(shape, backend: TensorBackend = SimpleBackend):
-    """NOTE: This should ONLY be used to initialize a tensor. 
-    Any other usage could result in undefined behavior.
+    """注意：此方法仅用于初始化张量。
+    用于其他用途可能导致未定义行为。
     """
     zs = np.ones(shape).astype(datatype)
     return minitorch.Tensor(
         v = minitorch.TensorData(
-            zs.flatten(), # Will create a COPY of the numpy array
+            zs.flatten(), # 会复制 NumPy 数组中的数据
             shape, 
             tuple(i // datasize for i in zs.strides)
         ),
@@ -522,7 +522,7 @@ def ones_tensor_from_numpy(shape, backend: TensorBackend = SimpleBackend):
     )
 
 
-# Gradient check for tensors
+# 张量梯度检查
 import torch
 import warnings
 
@@ -568,13 +568,13 @@ def grad_check(f: Any, *vals: Tensor, tol=1e-6) -> None:
         check = grad_central_difference(f, *vals, arg=i, ind=ind)
         assert x.grad is not None
         
-        # Comparison operations (lt, gt, eq) are step functions with zero gradient
-        # Central difference can give spurious large values at discontinuities
-        # Only treat as discontinuity if BOTH: central diff is large AND gradient is ~0
+        # 比较运算（lt、gt、eq）是阶跃函数，在连续处梯度为零
+        # 在不连续点附近，中心差分可能产生异常大的数值
+        # 仅当中心差分值很大且梯度接近零时，才将该点视为不连续点
         if abs(check) > 1000 and abs(x.grad[ind]) < 1e-6:
-            # This is a discontinuity (step function) - gradient should be 0
-            # Central difference is unreliable here, so we just verify gradient is 0
-            pass  # Gradient is already verified to be ~0, so this is correct
+            # 这里是阶跃函数的不连续点，实现中约定梯度为 0
+            # 中心差分在此处不可靠，因此只检查梯度是否为 0
+            pass  # 已确认梯度接近 0，符合预期
         else:
             np.testing.assert_allclose(
                 x.grad[ind],

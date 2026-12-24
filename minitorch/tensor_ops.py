@@ -54,19 +54,19 @@ class TensorOps:
 class TensorBackend:
     def __init__(self, ops: Type[TensorOps]):
         """
-        Dynamically construct a tensor backend based on a `tensor_ops` object
-        that implements map, zip, and reduce higher-order functions.
+        根据传入的 `tensor_ops` 对象动态构建张量计算后端。
+        该对象需实现 map、zip 和 reduce 三个高阶函数。
 
-        Args:
-            ops : tensor operations object see `tensor_ops.py`
+        参数：
+            ops：张量运算对象，参见 `tensor_ops.py`
 
 
-        Returns :
-            A collection of tensor functions
+        返回值：
+            一组张量运算函数
 
         """
 
-        # Maps
+        # 一元映射运算
         self.neg_map = ops.map(operators.neg)
         self.sigmoid_map = ops.map(operators.sigmoid)
         self.relu_map = ops.map(operators.relu)
@@ -77,7 +77,7 @@ class TensorBackend:
         self.inv_map = ops.map(operators.inv)
         self.tanh_map = ops.map(operators.tanh)
 
-        # Zips
+        # 二元逐元素运算
         self.add_zip = ops.zip(operators.add)
         self.mul_zip = ops.zip(operators.mul)
         self.lt_zip = ops.zip(operators.lt)
@@ -88,7 +88,7 @@ class TensorBackend:
         self.inv_back_zip = ops.zip(operators.inv_back)
         self.pow_scalar_zip = ops.zip(operators.pow)
 
-        # Reduce
+        # 归约运算
         self.add_reduce = ops.reduce(operators.add, 0.0)
         self.mul_reduce = ops.reduce(operators.mul, 1.0)
         self.matrix_multiply = ops.matrix_multiply
@@ -99,32 +99,32 @@ class SimpleOps(TensorOps):
     @staticmethod
     def map(fn: Callable[[float], float]) -> MapProto:
         """
-        Higher-order tensor map function ::
+        张量映射高阶函数 map::
 
           fn_map = map(fn)
           fn_map(a, out)
           out
 
-        Simple version::
+        普通版本::
 
             for i:
                 for j:
                     out[i, j] = fn(a[i, j])
 
-        Broadcasted version (`a` might be smaller than `out`) ::
+        广播版本（`a` 的形状可能小于 `out`）::
 
             for i:
                 for j:
                     out[i, j] = fn(a[i, 0])
 
-        Args:
-            fn: function from float-to-float to apply.
-            a (:class:`TensorData`): tensor to map over
-            out (:class:`TensorData`): optional, tensor data to fill in,
-                   should broadcast with `a`
+        参数：
+            fn：接收一个浮点数并返回一个浮点数的函数。
+            a (:class:`TensorData`)：待映射的张量
+            out (:class:`TensorData`)：可选，用于写入结果的张量，
+                   其形状应与 `a` 的广播规则兼容
 
-        Returns:
-            new tensor data
+        返回值：
+            新生成的张量数据
         """
 
         f = tensor_map(fn)
@@ -142,31 +142,31 @@ class SimpleOps(TensorOps):
         fn: Callable[[float, float], float]
     ) -> Callable[["Tensor", "Tensor"], "Tensor"]:
         """
-        Higher-order tensor zip function ::
+        张量逐元素配对运算的高阶函数 zip::
 
           fn_zip = zip(fn)
           out = fn_zip(a, b)
 
-        Simple version ::
+        普通版本::
 
             for i:
                 for j:
                     out[i, j] = fn(a[i, j], b[i, j])
 
-        Broadcasted version (`a` and `b` might be smaller than `out`) ::
+        广播版本（`a` 和 `b` 的形状都可能小于 `out`）::
 
             for i:
                 for j:
                     out[i, j] = fn(a[i, 0], b[0, j])
 
 
-        Args:
-            fn: function from two floats-to-float to apply
-            a (:class:`TensorData`): tensor to zip over
-            b (:class:`TensorData`): tensor to zip over
+        参数：
+            fn：接收两个浮点数并返回一个浮点数的函数
+            a (:class:`TensorData`)：第一个输入张量
+            b (:class:`TensorData`)：第二个输入张量
 
-        Returns:
-            :class:`TensorData` : new tensor data
+        返回值：
+            :class:`TensorData`：新生成的张量数据
         """
 
         f = tensor_zip(fn)
@@ -187,12 +187,12 @@ class SimpleOps(TensorOps):
         fn: Callable[[float, float], float], start: float = 0.0
     ) -> Callable[["Tensor", int], "Tensor"]:
         """
-        Higher-order tensor reduce function. ::
+        张量归约高阶函数 reduce::
 
           fn_reduce = reduce(fn)
           out = fn_reduce(a, dim)
 
-        Simple version ::
+        普通版本::
 
             for j:
                 out[1, j] = start
@@ -200,13 +200,13 @@ class SimpleOps(TensorOps):
                     out[1, j] = fn(out[1, j], a[i, j])
 
 
-        Args:
-            fn: function from two floats-to-float to apply
-            a (:class:`TensorData`): tensor to reduce over
-            dim (int): int of dim to reduce
+        参数：
+            fn：接收两个浮点数并返回一个浮点数的函数
+            a (:class:`TensorData`)：待归约的张量
+            dim (int)：执行归约的维度编号
 
-        Returns:
-            :class:`TensorData` : new tensor
+        返回值：
+            :class:`TensorData`：新生成的张量
         """
         f = tensor_reduce(fn)
 
@@ -214,7 +214,7 @@ class SimpleOps(TensorOps):
             out_shape = list(a.shape)
             out_shape[dim] = 1
 
-            # Other values when not sum.
+            # 求和以外的归约运算可能需要其他初始值。
             out = a.zeros(tuple(out_shape))
             out._tensor._storage[:] = start
 
@@ -226,78 +226,78 @@ class SimpleOps(TensorOps):
     @staticmethod
     def matrix_multiply(a: "Tensor", b: "Tensor") -> "Tensor":
         """
-        Matrix multiplication of two tensors.
+        对两个张量执行矩阵乘法。
         
-        Args:
-            a: First tensor with shape (..., m, n)
-            b: Second tensor with shape (..., n, p)
+        参数：
+            a：第一个张量，形状为 (..., m, n)
+            b：第二个张量，形状为 (..., n, p)
             
-        Returns:
-            Tensor with shape (..., m, p)
+        返回值：
+            形状为 (..., m, p) 的张量
         """
-        # Get the shapes
+        # 获取输入张量的形状
         a_shape = a.shape
         b_shape = b.shape
         
-        # Check if we can perform matrix multiplication
+        # 检查能否执行矩阵乘法
         if len(a_shape) < 2 or len(b_shape) < 2:
             raise ValueError("Both tensors must be at least 2D for matrix multiplication")
         
-        # For matrix multiplication, the last two dimensions must be compatible
-        # a: (..., m, n), b: (..., n, p) -> result: (..., m, p)
+        # 最后两个维度表示矩阵，左矩阵的列数必须等于右矩阵的行数
+        # a：(..., m, n)，b：(..., n, p)，结果：(..., m, p)
         m, n = a_shape[-2], a_shape[-1]
         n2, p = b_shape[-2], b_shape[-1]
         
         if n != n2:
             raise ValueError(f"Matrix multiplication requires compatible dimensions: {a_shape} and {b_shape}")
         
-        # Handle broadcasting for higher dimensions
-        # Broadcast the leading dimensions
+        # 处理高维张量的广播
+        # 对前面的批次维度进行广播
         if len(a_shape) > 2 or len(b_shape) > 2:
-            # Get the leading dimensions (excluding the last 2)
+            # 获取批次维度（不含最后两个维度）
             a_leading = a_shape[:-2]
             b_leading = b_shape[:-2]
             
-            # Broadcast the leading dimensions
+            # 对前面的批次维度进行广播
             try:
                 leading_shape = shape_broadcast(a_leading, b_leading)
             except IndexingError:
                 raise ValueError(f"Cannot broadcast leading dimensions: {a_leading} and {b_leading}")
             
-            # Create output shape
+            # 确定输出形状
             out_shape = leading_shape + (m, p)
         else:
             out_shape = (m, p)
         
-        # Create output tensor
+        # 创建输出张量
         out = a.zeros(out_shape)
         
-        # Get the tensor data
+        # 获取张量的底层数据
         a_storage, a_shape_array, a_strides = a.tuple()
         b_storage, b_shape_array, b_strides = b.tuple()
         out_storage, out_shape_array, out_strides = out.tuple()
         
-        # Perform matrix multiplication
-        # For each output position (i, j), compute sum over k
+        # 执行矩阵乘法
+        # 对每个输出位置 (i, j)，沿 k 维度求和
         for i in range(m):
             for j in range(p):
-                # Compute C[i,j] = sum(A[i,k] * B[k,j] for k in range(n))
+                # 计算 C[i,j] = sum(A[i,k] * B[k,j] for k in range(n))
                 sum_val = 0.0
                 for k in range(n):
-                    # Get A[i,k]
+                    # 读取 A[i,k]
                     a_index = np.array([i, k])
                     a_pos = index_to_position(a_index, a_strides)
                     a_val = a_storage[a_pos]
                     
-                    # Get B[k,j]
+                    # 读取 B[k,j]
                     b_index = np.array([k, j])
                     b_pos = index_to_position(b_index, b_strides)
                     b_val = b_storage[b_pos]
                     
-                    # Accumulate the product
+                    # 累加乘积
                     sum_val += a_val * b_val
                 
-                # Set the result
+                # 写入结果
                 out_index = np.array([i, j])
                 out_pos = index_to_position(out_index, out_strides)
                 out_storage[out_pos] = sum_val
@@ -307,33 +307,33 @@ class SimpleOps(TensorOps):
     is_cuda = False
 
 
-# Implementations.
+# 底层实现
 
 
 def tensor_map(
     fn: Callable[[float], float]
 ) -> Callable[[Storage, Shape, Strides, Storage, Shape, Strides], None]:
     """
-    Low-level implementation of tensor map between
-    tensors with *possibly different strides*.
+    张量映射运算 map 的底层实现，
+    支持步长不同的张量。
 
-    Simple version:
+    普通版本：
 
-    * Fill in the `out` array by applying `fn` to each
-      value of `in_storage` assuming `out_shape` and `in_shape`
-      are the same size.
+    * 逐元素应用 `fn` 并将结果写入 `out`。
+      输入值来自 `in_storage`，这里假设 `out_shape` 与 `in_shape`
+      相同。
 
-    Broadcasted version:
+    广播版本：
 
-    * Fill in the `out` array by applying `fn` to each
-      value of `in_storage` assuming `out_shape` and `in_shape`
-      broadcast. (`in_shape` must be smaller than `out_shape`).
+    * 逐元素应用 `fn` 并将结果写入 `out`。
+      输入值来自 `in_storage`，这里假设 `out_shape` 与 `in_shape`
+      满足广播规则，且 `in_shape` 小于 `out_shape`。
 
-    Args:
-        fn: function from float-to-float to apply
+    参数：
+        fn：接收一个浮点数并返回一个浮点数的函数
 
-    Returns:
-        Tensor map function.
+    返回值：
+        张量映射函数。
     """
 
     def _map(
@@ -362,26 +362,26 @@ def tensor_zip(
     [Storage, Shape, Strides, Storage, Shape, Strides, Storage, Shape, Strides], None
 ]:
     """
-    Low-level implementation of tensor zip between
-    tensors with *possibly different strides*.
+    张量逐元素配对运算 zip 的底层实现，
+    支持步长不同的张量。
 
-    Simple version:
+    普通版本：
 
-    * Fill in the `out` array by applying `fn` to each
-      value of `a_storage` and `b_storage` assuming `out_shape`
-      and `a_shape` are the same size.
+    * 逐元素应用 `fn` 并将结果写入 `out`。
+      输入值来自 `a_storage` 和 `b_storage`，这里假设 `out_shape`
+      与 `a_shape` 相同。
 
-    Broadcasted version:
+    广播版本：
 
-    * Fill in the `out` array by applying `fn` to each
-      value of `a_storage` and `b_storage` assuming `a_shape`
-      and `b_shape` broadcast to `out_shape`.
+    * 逐元素应用 `fn` 并将结果写入 `out`。
+      输入值来自 `a_storage` 和 `b_storage`，这里假设 `a_shape`
+      和 `b_shape` 可广播到 `out_shape`。
 
-    Args:
-        fn: function mapping two floats to float to apply
+    参数：
+        fn：接收两个浮点数并返回一个浮点数的函数
 
-    Returns:
-        Tensor zip function.
+    返回值：
+        张量逐元素配对运算函数。
     """
 
     def _zip(
@@ -414,16 +414,16 @@ def tensor_reduce(
     fn: Callable[[float, float], float]
 ) -> Callable[[Storage, Shape, Strides, Storage, Shape, Strides, int], None]:
     """
-    Low-level implementation of tensor reduce.
+    张量归约运算 reduce 的底层实现。
 
-    * `out_shape` will be the same as `a_shape`
-       except with `reduce_dim` turned to size `1`
+    * `out_shape` 与 `a_shape` 仅在归约维度上不同，
+       输出在 `reduce_dim` 维度上的长度为 `1`。
 
-    Args:
-        fn: reduction function mapping two floats to float
+    参数：
+        fn：接收两个浮点数并返回一个浮点数的归约函数
 
-    Returns:
-        Tensor reduce function.
+    返回值：
+        张量归约函数。
     """
 
     def _reduce(

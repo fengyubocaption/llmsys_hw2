@@ -78,7 +78,7 @@ class Adam(Optimizer):
                     grad = p.value.grad
                     state = self._states[id(p)]
 
-                    # State initialization
+                    # 初始化优化器状态
                     if len(state) == 0:
                         print(f'initializing state: tensor_shape = {p.value.shape}')
                         state['step'] = 0

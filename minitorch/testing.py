@@ -10,62 +10,62 @@ A = TypeVar("A")
 class MathTest(Generic[A]):
     @staticmethod
     def neg(a: A) -> A:
-        "Negate the argument"
+        "对输入取相反数"
         return -a
 
     @staticmethod
     def addConstant(a: A) -> A:
-        "Add contant to the argument"
+        "将输入加上一个常数"
         return 5 + a
 
     @staticmethod
     def square(a: A) -> A:
-        "Manual square"
+        "用乘法计算平方"
         return a * a
 
     @staticmethod
     def cube(a: A) -> A:
-        "Manual cube"
+        "用乘法计算立方"
         return a * a * a
 
     @staticmethod
     def subConstant(a: A) -> A:
-        "Subtract a constant from the argument"
+        "从输入中减去一个常数"
         return a - 5
 
     @staticmethod
     def multConstant(a: A) -> A:
-        "Multiply a constant to the argument"
+        "将输入乘以一个常数"
         return 5 * a
 
     @staticmethod
     def div(a: A) -> A:
-        "Divide by a constant"
+        "将输入除以一个常数"
         return a / 5
 
     @staticmethod
     def inv(a: A) -> A:
-        "Invert after adding"
+        "先相加再取倒数"
         return operators.inv(a + 3.5)
 
     @staticmethod
     def sig(a: A) -> A:
-        "Apply sigmoid"
+        "应用 sigmoid 函数"
         return operators.sigmoid(a)
 
     @staticmethod
     def log(a: A) -> A:
-        "Apply log to a large value"
+        "对较大的值取对数"
         return operators.log(a + 100000)
 
     @staticmethod
     def relu(a: A) -> A:
-        "Apply relu"
+        "应用 ReLU 函数"
         return operators.relu(a + 5.5)
 
     @staticmethod
     def exp(a: A) -> A:
-        "Apply exp to a smaller value"
+        "对较小的值计算指数函数"
         return operators.exp(a - 200)
 
     @staticmethod
@@ -74,17 +74,17 @@ class MathTest(Generic[A]):
 
     @staticmethod
     def add2(a: A, b: A) -> A:
-        "Add two arguments"
+        "将两个输入相加"
         return a + b
 
     @staticmethod
     def mul2(a: A, b: A) -> A:
-        "Mul two arguments"
+        "将两个输入相乘"
         return a * b
 
     @staticmethod
     def div2(a: A, b: A) -> A:
-        "Divide two arguments"
+        "将两个输入相除"
         return a / (b + 5.5)
 
     @staticmethod
@@ -131,7 +131,7 @@ class MathTest(Generic[A]):
         Tuple[str, Callable[[Iterable[A]], A]],
     ]:
         """
-        Returns a list of all the math tests.
+        返回所有数学运算测试的列表。
         """
         one_arg = []
         two_arg = []
